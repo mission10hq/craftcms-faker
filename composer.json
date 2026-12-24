@@ -1,6 +1,6 @@
 {
     "name": "mission10/craftcms-faker",
-    "description": "Fake entry fields for CraftCMS",
+    "description": "Fake entries, assets, links and navigation for building Craft CMS templates without content",
     "type": "craft-plugin",
     "keywords": [
         "craft",
@@ -8,13 +8,27 @@
         "craftcms",
         "craft-plugin"
     ],
+    "support": {
+        "issues": "https://github.com/mission10hq/craftcms-faker/issues",
+        "source": "https://github.com/mission10hq/craftcms-faker",
+        "docs": "https://github.com/mission10hq/craftcms-faker/blob/release/6.x/README.md"
+    },
     "require": {
-        "craftcms/cms": "^4.0|^5.0",
-        "php": "^8.0"
+        "php": "^8.5",
+        "craftcms/cms": "^6.0.0-beta.6"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^11.0",
+        "phpunit/phpunit": "^12.5"
     },
     "autoload": {
         "psr-4": {
             "Mission10\\CraftcmsFaker\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Mission10\\CraftcmsFaker\\Tests\\": "tests/"
         }
     },
     "authors": [
@@ -26,16 +40,18 @@
     "extra": {
         "name": "Faker",
         "handle": "faker",
+        "developer": "Mission10",
+        "documentationUrl": "https://github.com/mission10hq/craftcms-faker/blob/release/6.x/README.md",
+        "changelogUrl": "https://raw.githubusercontent.com/mission10hq/craftcms-faker/release/6.x/CHANGELOG.md",
         "class": "Mission10\\CraftcmsFaker\\Faker"
+    },
+    "scripts": {
+        "test": "phpunit"
     },
     "minimum-stability": "dev",
     "prefer-stable": true,
-    "require-dev": {
-        "craftcms/rector": "dev-main"
-    },
     "config": {
         "allow-plugins": {
-            "yiisoft/yii2-composer": true,
             "craftcms/plugin-installer": true
         }
     }

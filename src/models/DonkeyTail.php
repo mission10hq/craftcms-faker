@@ -1,34 +1,32 @@
 <?php
 
 namespace Mission10\CraftcmsFaker\models;
-use Mission10\CraftcmsFaker\models\Asset;
-use Mission10\CraftcmsFaker\models\Collection;
 
 class DonkeyTail extends Asset
 {
+    private ?Asset $image;
 
-    public $url, $canvas, $pins;
+    private array $pins;
 
-    public function __construct( $url = null, $pins = null )
+    /**
+     * @param  array  $options  Asset options, used when no image is given
+     * @param  array  $pins  Each with x, y and element
+     */
+    public function __construct(array $options = [], array $pins = [], ?Asset $image = null)
     {
-        $this->url = $url ?? null;
-        $this->canvas = $this;
+        parent::__construct($image?->exportOptions() ?? $options);
+
+        $this->image = $image;
         $this->pins = $pins;
     }
 
-    public function url()
+    public function getCanvas(): Asset
     {
-        return $this->url;
+        return $this->image ?? $this;
     }
 
-    public function getUrl($attributes=null)
+    public function getPins(): array
     {
-        return $this->url;
+        return $this->pins;
     }
-
-    public function setTransform($attributes=null)
-    {
-        return $this;
-    }
-
 }

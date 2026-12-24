@@ -2,65 +2,52 @@
 
 namespace Mission10\CraftcmsFaker\models\cms;
 
-use craft\base\Model;
-use craft\helpers\App;
+use CraftCms\Cms\Plugin\PluginSettings;
+use CraftCms\Cms\Support\Env;
+use Mission10\CraftcmsFaker\Faker;
+use Mission10\CraftcmsFaker\support\Placeholders;
 
-class Settings extends Model
+class Settings extends PluginSettings
 {
-    public $source = 'picsum';
+    public const DEFAULT_SOURCE = 'gradient';
+
+    public const SOURCES = ['gradient', 'local', 'picsum', 'placeholder'];
+
+    public ?string $source = self::DEFAULT_SOURCE;
+
+    /**
+     * Anything blank or unknown, including the retired "unsplash", becomes the offline default.
+     */
+    public static function normaliseSource(?string $source): string
+    {
+        $source = strtolower(trim((string) $source));
+
+        if ($source === 'dummyimage') {
+            $source = 'placeholder';
+        }
+
+        return in_array($source, self::SOURCES, true) ? $source : self::DEFAULT_SOURCE;
+    }
 
     public function getSource(): string
     {
-        return App::parseEnv($this->source);
+        return self::normaliseSource(Env::parse($this->source));
     }
 
-    public function getFakeImageUrl( $source = null, $width = null, $height = null, $id = null, $text = null, $query = null )
+    public function getFakeImageUrl(?string $source = null, int $width = 200, int $height = 200, ?string $id = null, ?string $text = null): string
     {
-        
-        $width = $width ?? "200";
-        $height = $height ?? "200";
-        $source = ($source ?? $this->getSource());
-        $source = (in_array($source, ['picsum', 'placeholder', 'unsplash', 'dummyImage', 'local']) ? $source : "picsum");
+        $source = $source === null ? $this->getSource() : self::normaliseSource($source);
 
-        if( $source == "local" )
-        {
-            $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' . $width . '" height="' . $height . '" viewBox="0 0 ' . $width . ' ' . $height . '">'
-                . '<rect fill="#e5e7eb" width="' . $width . '" height="' . $height . '"/>'
-                . '<text fill="#9ca3af" font-family="system-ui,sans-serif" font-size="14" text-anchor="middle" x="' . ($width / 2) . '" y="' . ($height / 2 + 5) . '">' . $width . ' x ' . $height . '</text>'
-                . '</svg>';
-            return 'data:image/svg+xml,' . rawurlencode($svg);
-        }
-        elseif( $source == "unsplash" )
-        {
-            $url = "https://source.unsplash.com/";
-            $url .= $id ?? "random";
-            $url .= "/" . $width . "x" . $height . "/";
-            if( !is_null($query) ){ 
-                $url .= "?" . $query; 
-            }
-        }
-        elseif( $source == "placeholder" || $source == "dummyimage" )
-        {
-            $url = "https://dummyimage.com/";
-            $url .= $width . "x" . $height;
-            $url .= "/bdbdbd/f5f5f5";
-            $url .= "?text=" . $text ?? ($width . " x " . $height);
-        }
-        else
-        {
-            $url = "https://picsum.photos/";
-            $url .= $width . "/" . $height;
-        }
-        
-        return $url;
-
+        return match ($source) {
+            'local' => Placeholders::flatDataUri($width, $height, $text),
+            'picsum' => 'https://picsum.photos/'.($id !== null && ctype_digit($id) ? 'id/'.$id.'/' : '').$width.'/'.$height,
+            'placeholder' => 'https://dummyimage.com/'.$width.'x'.$height.'/bdbdbd/f5f5f5?text='.rawurlencode($text !== null && $text !== '' ? $text : $width.' x '.$height),
+            default => Placeholders::dataUri($width, $height, $text),
+        };
     }
 
-    public function getFakeVideoUrl()
+    public function getFakeVideoUrl(): string
     {
-        $baseUrl = "https://raw.githubusercontent.com/jordannbeattie/craftcms-faker/master/src/assets/video/";
-        $videos = ['light.mp4', 'dark.mp4'];
-        return $baseUrl  . $videos[array_rand($videos)];
+        return Faker::getInstance()->asset('video/'.['light', 'dark'][array_rand(['light', 'dark'])].'.mp4');
     }
-
 }

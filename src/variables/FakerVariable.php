@@ -1,107 +1,87 @@
 <?php
 
 namespace Mission10\CraftcmsFaker\variables;
-use Craft;
-use Mission10\CraftcmsFaker\Faker;
+
 use Mission10\CraftcmsFaker\models\Asset;
 use Mission10\CraftcmsFaker\models\Collection;
 use Mission10\CraftcmsFaker\models\DonkeyTail;
 use Mission10\CraftcmsFaker\models\Entry;
 use Mission10\CraftcmsFaker\models\Icon;
 use Mission10\CraftcmsFaker\models\Link;
+use Mission10\CraftcmsFaker\models\NavigationCollection;
 use Mission10\CraftcmsFaker\models\SuperTable;
 
-Class FakerVariable
+class FakerVariable
 {
-    
-    public function asset( $attributes = null )
+    public function asset(?array $attributes = null): Asset
     {
-        $settings = Faker::getInstance()->getSettings();
-        $fakeImageUrl = $settings->getFakeImageUrl( 
-            $attributes['source'] ?? null,
-            $attributes['width'] ?? null, 
-            $attributes['height'] ?? null,
-            $attributes['id'] ?? null,
-            $attributes['text'] ?? null,
-            $attributes['query'] ?? null,
-        );
-        $fakeVideoUrl = $settings->getFakeVideoUrl();
-        $kind = $attributes['kind'] ?? "image";
-        $url = $attributes['url'] ?? ( $kind == "image" ? $fakeImageUrl : $fakeVideoUrl );
-        $title = $attributes['title'] ?? 'Default asset title';
-        $alt = $attributes['alt'] ?? $title;
-        $customFields = $attributes['customFields'] ?? [];
+        $attributes ??= [];
 
-        $width = $attributes['width'] ?? null;
-        $height = $attributes['height'] ?? null;
-
-        return new Asset($url, $title, $alt, $kind, $customFields, $width, $height);
+        return new Asset($attributes, $attributes['customFields'] ?? []);
     }
 
-    public function collection( $items = null )
+    public function collection(mixed $items = null): Collection
     {
-        return new Collection( $items ); 
-    }
-
-    public function supertable( $items = null )
-    {
-        return new SuperTable( $items );
-    }
-
-    public function link( $attributes = null )
-    {
-        $url = $attributes['url'] ?? null;
-        $text = $attributes['text'] ?? null;
-        $target = $attributes['target'] ?? null;
-        return new Link( $url, $text, $target );
-    }
-
-    public function entry( $attributes = null )
-    {
-        return new Entry( $attributes );
-    }
-
-    public function donkeytail( $attributes = null )
-    {
-        $url = $attributes['url'] ?? 'https://picsum.photos/200';
-        $pins = $attributes['pins'] ?? [];
-        return new DonkeyTail($url, $pins);
-    }
-
-    public function navigation( $totalItems, $children = false )
-    {
-        $items = [];
-        for ($i=1; $i < $totalItems+1; $i++) { 
-            $item = [
-                'url' => '#page-' . $i,
-                'title' => 'Page ' . $i,
-                'active' => $i == 1,
-                'newWindow' => false, 
-                'customAttributes' => []
-            ];
-            if( $children )
-            {
-                $item['hasDescendants'] = true;
-                $children = [];
-                for ($j=1; $j < random_int(2, 5); $j++) { 
-                    array_push($children, [
-                        'url' => '#child-' . $j,
-                        'title' => 'Child ' . $j,
-                        'active' => ($i == 1 && $j == 1),
-                        'newWindow' => false, 
-                        'customAttributes' => []
-                    ]);
-                }
-                $item['children'] = $children;
-            }
-            array_push($items, $item);
-        }
         return new Collection($items);
     }
 
-    public function icon($icon = null, $sprite = null, $glyphId = null, $glyphName = null, $iconSet = null, $type = null, $css = null, $width = null, $height = null)
+    public function supertable(mixed $items = null): SuperTable
+    {
+        return new SuperTable($items);
+    }
+
+    public function link(?array $attributes = null): Link
+    {
+        return new Link($attributes ?? []);
+    }
+
+    public function entry(?array $attributes = null): Entry
+    {
+        return new Entry($attributes);
+    }
+
+    public function donkeytail(?array $attributes = null): DonkeyTail
+    {
+        $attributes ??= [];
+        $image = $attributes['image'] ?? null;
+
+        return new DonkeyTail($attributes, $attributes['pins'] ?? [], $image instanceof Asset ? $image : null);
+    }
+
+    /**
+     * @param  bool|int  $children  true gives each item three children; a number gives that many
+     */
+    public function navigation(int $totalItems, bool|int $children = false): NavigationCollection
+    {
+        $childCount = $children === true ? 3 : max(0, (int) $children);
+        $items = [];
+
+        for ($i = 1; $i <= $totalItems; $i++) {
+            $items[] = $this->navigationItem('Page '.$i, '#page-'.$i, array_map(
+                fn (int $j) => $this->navigationItem('Child '.$j, '#child-'.$j),
+                $childCount > 0 ? range(1, $childCount) : [],
+            ));
+        }
+
+        return new NavigationCollection($items);
+    }
+
+    public function icon($icon = null, $sprite = null, $glyphId = null, $glyphName = null, $iconSet = null, $type = null, $css = null, $width = null, $height = null): Icon
     {
         return new Icon($icon, $sprite, $glyphId, $glyphName, $iconSet, $type, $css, $width, $height);
     }
-    
+
+    private function navigationItem(string $title, string $url, array $children = []): array
+    {
+        return [
+            'title' => $title,
+            'url' => $url,
+            'newWindow' => false,
+            'displayAsButton' => false,
+            'screenDisplay' => 'desktopMobile',
+            'embedCode' => null,
+            'cta' => null,
+            'children' => $children,
+        ];
+    }
 }

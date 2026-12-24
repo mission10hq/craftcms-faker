@@ -1,10 +1,16 @@
 <?php
 
 namespace Mission10\CraftcmsFaker\models;
-use Mission10\CraftcmsFaker\models\Collection;
+use ArrayAccess;
+use Countable;
+use IteratorAggregate;
+use Mission10\CraftcmsFaker\concerns\HasAttributes;
+use Mission10\CraftcmsFaker\concerns\ReadsLikeAQuery;
 
-class Icon extends Collection
+class Icon implements ArrayAccess, Countable, IteratorAggregate
 {
+    use HasAttributes;
+    use ReadsLikeAQuery;
 
     public $icon, $sprite, $glyphId, $glyphName, $iconSet, $type, $css, $width, $height;
 
@@ -28,7 +34,7 @@ class Icon extends Collection
         }
 
         if ($this->glyphId) {
-            return $this->glyph;
+            return $this->getGlyph();
         }
 
         if ($this->css) {
@@ -56,33 +62,19 @@ class Icon extends Collection
         return !$this->getLength();
     }
 
-    public function getDimensions($height = null)
+    public function all(): array
     {
-        return IconPicker::$plugin->getService()->getDimensions($this->icon, $height);
+        return [$this];
     }
 
-    public function getUrl()
+    public function getDimensions(): array
     {
-        return IconPickerHelper::getIconUrl($this->icon);
+        return ['width' => $this->width, 'height' => $this->height];
     }
 
-    public function getPath()
+    public function getUrl(): string
     {
-        $settings = IconPicker::$plugin->getSettings();
-        $iconSetsPath = $settings->getIconSetsPath();
-
-        $path = FileHelper::normalizePath($iconSetsPath . DIRECTORY_SEPARATOR . $this->icon);
-
-        if (!file_exists($path)) {
-            return '';
-        }
-
-        return $path;
-    }
-
-    public function getInline()
-    {
-        return IconPicker::$plugin->getService()->inline($this->icon);
+        return (string) $this->icon;
     }
 
     public function getIconName()
@@ -93,11 +85,6 @@ class Icon extends Collection
     public function getHasIcon()
     {
         return (bool)$this->icon;
-    }
-
-    public function getRemoteSet()
-    {
-        return IconPicker::$plugin->getIconSources()->getRegisteredIconSourceByHandle($this->iconSet);
     }
 
     public function getSerializedValues()
@@ -119,14 +106,12 @@ class Icon extends Collection
                 'label' => $this->glyphName,
             ];
         } else if ($this->type === 'css') {
-            $remoteSet = $this->getRemoteSet();
-
             return [
                 'type' => 'css',
-                'name' => $remoteSet['fontName'],
+                'name' => $this->iconSet,
                 'value' => 'css:' . $this->iconSet . ':' . $this->css,
                 'url' => '',
-                'classes' => $remoteSet['classes'] . $this->css,
+                'classes' => $this->css,
                 'label' => $this->css,
             ];
         }
@@ -134,22 +119,20 @@ class Icon extends Collection
         return [
             'type' => 'svg',
             'value' => $this->icon,
-            'url' => $this->url,
-            'label' => $this->iconName,
+            'url' => $this->getUrl(),
+            'label' => $this->getIconName(),
         ];
     }
 
     public function getGlyph($format = 'charHex')
     {
-        if ($format === 'decimal') {
-            return $this->glyphId;
-        } else if ($format === 'hex') {
-            return dechex($this->glyphId);
-        } else if ($format === 'char') {
-            return '&#' . $this->glyphId;
-        }
+        $id = (int) $this->glyphId;
 
-        return '&#x' . dechex($this->glyphId);
+        return match ($format) {
+            'decimal' => $this->glyphId,
+            'hex' => dechex($id),
+            'char' => '&#' . $id,
+            default => '&#x' . dechex($id),
+        };
     }
-
 }
